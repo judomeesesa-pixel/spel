@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<title>Mini Games</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #111;
+    color: white;
+    text-align: center;
+}
+input, button {
+    padding: 10px;
+    font-size: 16px;
+    margin: 6px;
+}
+#reactBox {
+    width: 200px;
+    height: 200px;
+    background: red;
+    margin: 20px auto;
+    display: none;
+}
+canvas {
+    background: black;
+    display: none;
+    margin: auto;
+}
+table {
+    margin: auto;
+    border-collapse: collapse;
+}
+td, th {
+    border: 1px solid white;
+    padding: 6px 12px;
+}
+</style>
+</head>
+<body>
+
+<h1>🎮 Mini Games</h1>
+
+<!-- LOGIN -->
+<div id="login">
+    <p>Voer je naam in:</p>
+    <input id="usernameInput" placeholder="Jouw naam">
+    <br>
+    <button onclick="saveName()">Start</button>
+</div>
+
+<!-- MENU -->
+<div id="menu" style="display:none;">
+    <p>Welkom <b id="userDisplay"></b> 👋</p>
+    <button onclick="startReaction()">⚡ Reactiespel</button>
+    <button onclick="startSnake()">🐍 Snake</button>
+    <button onclick="showLeaderboard()">🏆 Leaderboard</button>
+</div>
+
+<!-- REACTIESPEL -->
+<div id="reactionGame" style="display:none;">
+    <h2>Reactiespel</h2>
+    <p id="reactionText">Wacht tot het vak groen wordt...</p>
+    <div id="reactBox" onclick="boxClicked()"></div>
+    <br>
+    <button onclick="backToMenu()">Terug</button>
+</div>
+
+<!-- LEADERBOARD -->
+<div id="leaderboard" style="display:none;">
+    <h2>🏆 Leaderboard (Top 5)</h2>
+    <table id="leaderboardTable">
+        <tr><th>Naam</th><th>Tijd (ms)</th></tr>
+    </table>
+    <br>
+    <button onclick="backToMenu()">Terug</button>
+</div>
+
+<!-- SNAKE -->
+<canvas id="snakeCanvas" width="400" height="400"></canvas>
+<br>
+<button id="snakeBack" onclick="backToMenu()" style="display:none;">Terug</button>
+
+<script>
+let username = localStorage.getItem("username");
+let leaderboard = JSON.parse(localStorage.getItem("leaderboard")) || [];
+let startTime;
+let snakeInterval;
+
+// Auto login
+if (username) showMenu();
+
+function saveName() {
+    const name = usernameInput.value.trim();
+    if (!name) return;
+    localStorage.setItem("username", name);
+    username = name;
+    showMenu();
+}
+
+function showMenu() {
+    login.style.display = "none";
+    menu.style.display = "block";
+    userDisplay.innerText = username;
+    hideAll();
+}
+
+function hideAll() {
+    reactionGame.style.display = "none";
+    leaderboard.style.display = "none";
+    snakeCanvas.style.display = "none";
+    snakeBack.style.display = "none";
+}
+
+// Reactiespel
+function startReaction() {
+    hideAll();
+    menu.style.display = "none";
+    reactionGame.style.display = "block";
+    reactBox.style.display = "none";
+    reactionText.innerText = "Wacht...";
+    setTimeout(() => {
+        reactBox.style.background = "green";
+        reactBox.style.display = "block";
+        startTime = Date.now();
+    }, Math.random() * 3000 + 1000);
+}
+
+function boxClicked() {
+    let time = Date.now() - startTime;
+    reactionText.innerText = username + " reageerde in " + time + " ms";
+    reactBox.style.display = "none";
+
+    leaderboard.push({ name: username, time });
+    leaderboard.sort((a,b) => a.time - b.time);
+    leaderboard = leaderboard.slice(0,5);
+
+    localStorage.setItem("leaderboard", JSON.stringify(leaderboard));
+}
+
+// Leaderboard
+function showLeaderboard() {
+    hideAll();
+    menu.style.display = "none";
+    leaderboardDiv = document.getElementById("leaderboard");
+    leaderboardDiv.style.display = "block";
+
+    const table = document.getElementById("leaderboardTable");
+    table.innerHTML = "<tr><th>Naam</th><th>Tijd (ms)</th></tr>";
+
+    leaderboard.forEach(entry => {
+        table.innerHTML += `<tr><td>${entry.name}</td><td>${entry.time}</td></tr>`;
+    });
+}
+
+// Snake
+const canvas = document.getElementById("snakeCanvas");
+const ctx = canvas.getContext("2d");
+let snake, food, dx, dy;
+
+function startSnake() {
+    hideAll();
+    menu.style.display = "none";
+    canvas.style.display = "block";
+    snakeBack.style.display = "inline";
+
+    snake = [{x:200,y:200}];
+    food = {x:100,y:100};
+    dx = 20; dy = 0;
+
+    snakeInterval = setInterval(gameLoop, 150);
+}
+
+function gameLoop() {
+    ctx.clearRect(0,0,400,400);
+    let head = {x: snake[0].x + dx, y: snake[0].y + dy};
+    snake.unshift(head);
+
+    if (head.x === food.x && head.y === food.y) {
+        food = {
+            x: Math.floor(Math.random()*20)*20,
+            y: Math.floor(Math.random()*20)*20
+        };
+    } else {
+        snake.pop();
+    }
+
+    ctx.fillStyle = "lime";
+    snake.forEach(p => ctx.fillRect(p.x,p.y,20,20));
+    ctx.fillStyle = "red";
+    ctx.fillRect(food.x,food.y,20,20);
+}
+
+document.addEventListener("keydown", e => {
+    if (e.key === "ArrowUp") {dx=0; dy=-20;}
+    if (e.key === "ArrowDown") {dx=0; dy=20;}
+    if (e.key === "ArrowLeft") {dx=-20; dy=0;}
+    if (e.key === "ArrowRight") {dx=20; dy=0;}
+});
+
+function backToMenu() {
+    clearInterval(snakeInterval);
+    menu.style.display = "block";
+    hideAll();
+}
+</script>
+
+</body>
+</html>
